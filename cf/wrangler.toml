@@ -1,0 +1,20 @@
+name = "avnt-ds"
+main = "index.ts"
+compatibility_date = "2024-12-18"
+
+[triggers]
+crons = ["* * * * *"]
+
+[[kv_namespaces]]
+binding = "AVNT_DS_STORE"
+id = "2bac301d79824104b4f36fec46621494"
+
+[vars]
+THRESHOLD = "0.01"
+
+# Set these secrets via:
+#   wrangler secret put DISCORD_TOKEN
+#   wrangler secret put DISCORD_APPLICATION_ID
+#   wrangler secret put DISCORD_PUBLIC_KEY
+#   wrangler secret put DISCORD_GUILD_ID
+#   wrangler secret put ALERT_CHANNEL_ID
