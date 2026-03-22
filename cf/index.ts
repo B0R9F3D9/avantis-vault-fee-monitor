@@ -18,6 +18,7 @@ export interface Env {
   DISCORD_GUILD_ID?: string;
   ALERT_CHANNEL_ID: string;
   THRESHOLD?: string;
+  MAX_FEE_CHANGE_PERCENT?: string;
   AVNT_DS_STORE: KVNamespace;
 }
 
@@ -150,6 +151,7 @@ async function handleInteraction(body: string, env: Env): Promise<Response> {
 
 async function runMonitor(env: Env): Promise<void> {
   const threshold = parseFloat(env.THRESHOLD ?? "0.01");
+  const maxFeeChangePercent = parseFloat(env.MAX_FEE_CHANGE_PERCENT ?? "50");
 
   let ratio: number;
   try {
@@ -174,15 +176,24 @@ async function runMonitor(env: Env): Promise<void> {
 
   if (delta >= threshold) {
     const direction = ratio > lastRatio ? "increased" : "fell";
-    const fee = getFee(ratio);
-    const content =
-      `**Ratio Alert**\nVault buffer ratio ${direction} by ${(delta * 100).toFixed(2)}%\n` +
-      `Previous: \`${lastRatio.toFixed(4)}\` → Current: \`${ratio.toFixed(4)}\`\n` +
-      `Current withdrawal fee: \`${fee.toFixed(2)}%\``;
-    try {
-      await sendDiscordMessage(env.DISCORD_TOKEN, env.ALERT_CHANNEL_ID, content);
-    } catch (e) {
-      console.error("[monitor] send alert error:", e);
+    const lastFee = getFee(lastRatio);
+    const currentFee = getFee(ratio);
+    const feeDelta = Math.abs(currentFee - lastFee) / lastFee;
+
+    if (feeDelta * 100 > maxFeeChangePercent) {
+      console.log(
+        `[monitor] miss trigger: fee change ${(feeDelta * 100).toFixed(2)}% exceeds max (${maxFeeChangePercent}%), skipping alert`
+      );
+    } else {
+      const content =
+        `**Ratio Alert**\nVault buffer ratio ${direction} by ${(delta * 100).toFixed(2)}%\n` +
+        `Previous: \`${lastRatio.toFixed(4)}\` → Current: \`${ratio.toFixed(4)}\`\n` +
+        `Current withdrawal fee: \`${currentFee.toFixed(2)}%\``;
+      try {
+        await sendDiscordMessage(env.DISCORD_TOKEN, env.ALERT_CHANNEL_ID, content);
+      } catch (e) {
+        console.error("[monitor] send alert error:", e);
+      }
     }
   }
 

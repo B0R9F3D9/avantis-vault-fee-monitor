@@ -10,11 +10,12 @@ import (
 )
 
 type Config struct {
-	Token          string
-	GuildID        string
-	AlertChannelID string
-	Threshold      float64
-	CheckInterval  time.Duration
+	Token               string
+	GuildID             string
+	AlertChannelID      string
+	Threshold           float64
+	MaxFeeChangePercent float64
+	CheckInterval       time.Duration
 }
 
 type Bot struct {
@@ -129,13 +130,20 @@ func (b *Bot) startMonitor() {
 			if ratio < b.lastRatio {
 				direction = "fell"
 			}
-			fee := GetFee(ratio)
-			content := fmt.Sprintf(
-				"**Ratio Alert** Vault buffer ratio %s by %.2f%%\nPrevious: `%.4f` → Current: `%.4f`\nCurrent withdrawal fee: `%.2f%%`",
-				direction, delta*100, b.lastRatio, ratio, fee,
-			)
-			if _, err := b.session.ChannelMessageSend(b.cfg.AlertChannelID, content); err != nil {
-				log.Printf("[monitor] send alert error: %v", err)
+			lastFee := GetFee(b.lastRatio)
+			currentFee := GetFee(ratio)
+			feeDelta := math.Abs(currentFee-lastFee) / lastFee
+
+			if feeDelta*100 > b.cfg.MaxFeeChangePercent {
+				log.Printf("[monitor] miss trigger: fee change %.2f%% exceeds max (%.0f%%), skipping alert", feeDelta*100, b.cfg.MaxFeeChangePercent)
+			} else {
+				content := fmt.Sprintf(
+					"**Ratio Alert** Vault buffer ratio %s by %.2f%%\nPrevious: `%.4f` → Current: `%.4f`\nCurrent withdrawal fee: `%.2f%%`",
+					direction, delta*100, b.lastRatio, ratio, currentFee,
+				)
+				if _, err := b.session.ChannelMessageSend(b.cfg.AlertChannelID, content); err != nil {
+					log.Printf("[monitor] send alert error: %v", err)
+				}
 			}
 		}
 

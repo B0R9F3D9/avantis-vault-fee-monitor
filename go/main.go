@@ -13,11 +13,12 @@ import (
 
 func main() {
 	cfg := Config{
-		Token:          mustEnv("DISCORD_TOKEN"),
-		GuildID:        mustEnv("DISCORD_GUILD_ID"),
-		AlertChannelID: mustEnv("ALERT_CHANNEL_ID"),
-		Threshold:      envFloat("THRESHOLD", 0.01),
-		CheckInterval:  time.Duration(envInt("CHECK_INTERVAL_SEC", 10)) * time.Second,
+		Token:               mustEnv("DISCORD_TOKEN"),
+		GuildID:             mustEnv("DISCORD_GUILD_ID"),
+		AlertChannelID:      mustEnv("ALERT_CHANNEL_ID"),
+		Threshold:           envFloat("THRESHOLD", 0.01),
+		MaxFeeChangePercent: envFloat("MAX_FEE_CHANGE_PERCENT", 50),
+		CheckInterval:       time.Duration(envInt("CHECK_INTERVAL_SEC", 10)) * time.Second,
 	}
 
 	bot, err := NewBot(cfg)
