@@ -182,8 +182,15 @@ async function runMonitor(env: Env): Promise<void> {
   }
 
   const lastRatio = parseFloat(lastRatioStr);
+
+  // If ratio hasn't changed, skip everything
+  if (ratio === lastRatio) {
+    log("info", "Ratio unchanged, skipping", { ratio });
+    return;
+  }
+
   const delta = Math.abs(ratio - lastRatio) / lastRatio;
-  log("info", "Ratio check", {
+  log("info", "Ratio changed", {
     currentRatio: ratio,
     previousRatio: lastRatio,
     deltaPercent: parseFloat((delta * 100).toFixed(4)),
